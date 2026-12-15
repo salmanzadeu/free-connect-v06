@@ -1,0 +1,3 @@
+# هر خط یک لینک منبع کانفیگ
+https://example.com/sub1
+https://example.com/sub2
