@@ -9,6 +9,6 @@ TCP reachable: 0
 Deduped reachable: 0
 Selected: 0
 Test rounds: 2
-Elapsed: 0.15s
+Elapsed: 0.06s
 Note: GitHub runner test, not SIM/Wi-Fi test.
 
