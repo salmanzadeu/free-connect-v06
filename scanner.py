@@ -23,10 +23,15 @@ TEST_ROUNDS = 2
 WORKERS = 30
 SHUFFLE_CANDIDATES = True
 
+MAX_AVG_MS = 1200
+REQUIRE_ALL_ROUNDS = True
+
 ALLOWED = {
     "vless", "vmess", "trojan", "ss",
     "ssr", "hysteria2", "hy2", "tuic"
 }
+
+INVALID_HOSTS = {"", "localhost", "127.0.0.1", "0.0.0.0", "::1"}
 
 CONFIG_PATTERN = re.compile(
     r'(?i)(?:vless|vmess|trojan|ss|ssr|hysteria2|hy2|tuic)://[^\s<>"\']+'
@@ -81,15 +86,19 @@ def fetch(url: str) -> list[str]:
 
 def endpoint(line: str) -> tuple[str, int] | None:
     try:
-        if "://" not in line:
+        clean_line = line.strip()
+        if len(clean_line) < 20 or "://" not in clean_line:
             return None
 
-        scheme = line.split("://", 1)[0].lower()
+        scheme = clean_line.split("://", 1)[0].lower()
         if scheme not in ALLOWED:
             return None
 
+        host: str | None = None
+        port: int | None = None
+
         if scheme == "vmess":
-            payload = line.split("://", 1)[1].split("#", 1)[0].split("?", 1)[0]
+            payload = clean_line.split("://", 1)[1].split("#", 1)[0].split("?", 1)[0]
             decoded_json = decode_base64_smart(payload)
             if not decoded_json:
                 return None
@@ -98,32 +107,34 @@ def endpoint(line: str) -> tuple[str, int] | None:
                 return None
             host = str(obj.get("add", "")).strip().lower()
             port = int(obj.get("port", 0))
-            return (host, port) if host and 1 <= port <= 65535 else None
+        else:
+            try:
+                p = urlsplit(clean_line)
+                host = p.hostname.lower() if p.hostname else None
+                port = p.port
+            except ValueError:
+                host, port = None, None
 
-        try:
-            p = urlsplit(line)
-            host = p.hostname.lower() if p.hostname else None
-            port = p.port
-        except ValueError:
-            host, port = None, None
-
-        if not host or not port:
-            body = line.split("://", 1)[1].split("#", 1)[0].split("?", 1)[0]
-            auth_part = body.split("@", 1)[0]
-            decoded_part = decode_base64_smart(auth_part)
-            if "@" in decoded_part:
-                server_part = decoded_part.rsplit("@", 1)[1]
-                if ":" in server_part:
-                    h, p_str = server_part.rsplit(":", 1)
+            if not host or not port:
+                body = clean_line.split("://", 1)[1].split("#", 1)[0].split("?", 1)[0]
+                auth_part = body.split("@", 1)[0]
+                decoded_part = decode_base64_smart(auth_part)
+                if "@" in decoded_part:
+                    server_part = decoded_part.rsplit("@", 1)[1]
+                    if ":" in server_part:
+                        h, p_str = server_part.rsplit(":", 1)
+                        host = h.strip("[]").lower()
+                        port = int(p_str.split("/", 1)[0])
+                elif ":" in decoded_part and not host:
+                    h, p_str = decoded_part.rsplit(":", 1)
                     host = h.strip("[]").lower()
                     port = int(p_str.split("/", 1)[0])
-            elif ":" in decoded_part and not host:
-                h, p_str = decoded_part.rsplit(":", 1)
-                host = h.strip("[]").lower()
-                port = int(p_str.split("/", 1)[0])
 
         if host and port and 1 <= port <= 65535:
-            return host.strip("[]"), int(port)
+            clean_host = host.strip("[]").lower()
+            if clean_host in INVALID_HOSTS:
+                return None
+            return clean_host, int(port)
 
     except Exception:
         return None
@@ -245,7 +256,16 @@ def main() -> None:
         )
     )
 
-    deduped_working = deduplicate_by_endpoint(working, limit=len(working))
+    filtered_working = [
+        x
+        for x in working
+        if (not REQUIRE_ALL_ROUNDS or x["success"] == TEST_ROUNDS)
+        and x["average"] <= MAX_AVG_MS
+    ]
+
+    deduped_working = deduplicate_by_endpoint(
+        filtered_working, limit=len(filtered_working)
+    )
     selected = deduped_working[:MAX_OUTPUT]
 
     elapsed = round(time.monotonic() - started_at, 2)
@@ -272,9 +292,12 @@ def main() -> None:
         f.write(f"Unique host:port: {len(pre_deduped)}\n")
         f.write(f"Unique tested: {len(tested)}\n")
         f.write(f"TCP reachable: {len(working)}\n")
+        f.write(f"Filtered reachable: {len(filtered_working)}\n")
         f.write(f"Deduped reachable: {len(deduped_working)}\n")
         f.write(f"Selected: {len(selected)}\n")
         f.write(f"Test rounds: {TEST_ROUNDS}\n")
+        f.write(f"Max avg ms: {MAX_AVG_MS}\n")
+        f.write(f"Require all rounds: {REQUIRE_ALL_ROUNDS}\n")
         f.write(f"Elapsed: {elapsed}s\n")
         if proto_counts:
             summary_p = ", ".join(f"{k}: {v}" for k, v in sorted(proto_counts.items()))
