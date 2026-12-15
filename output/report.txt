@@ -1,0 +1,14 @@
+FREE CONNECT V6
+====================
+Sources loaded: 2
+Candidates: 0
+Unique lines: 0
+Unique host:port: 0
+Unique tested: 0
+TCP reachable: 0
+Deduped reachable: 0
+Selected: 0
+Test rounds: 2
+Elapsed: 0.15s
+Note: GitHub runner test, not SIM/Wi-Fi test.
+
