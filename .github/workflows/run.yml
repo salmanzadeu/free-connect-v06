@@ -5,6 +5,10 @@ on:
     - cron: "0 */6 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: free-connect-v06-run
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -33,6 +37,6 @@ jobs:
             echo "No changes in output/ to commit."
           else
             git commit -m "chore: update free-connect-v06 outputs [skip ci]"
-            git pull --no-rebase --no-edit origin HEAD || true
+            git pull --no-rebase -X ours --no-edit origin HEAD || true
             git push origin HEAD
           fi
