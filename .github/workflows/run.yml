@@ -23,7 +23,7 @@ jobs:
 
       - name: Run scanner script
         run: python scanner.py
-      
+
       - name: Commit and push outputs
         run: |
           git config user.name "github-actions[bot]"
@@ -33,6 +33,6 @@ jobs:
             echo "No changes in output/ to commit."
           else
             git commit -m "chore: update free-connect-v06 outputs [skip ci]"
-            git pull --rebase --autostash origin HEAD
-            git push
+            git pull --no-rebase --no-edit origin HEAD || true
+            git push origin HEAD
           fi
