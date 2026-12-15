@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,11 +34,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output/
+          git add -f output/
           if git diff --staged --quiet; then
             echo "No changes in output/ to commit."
           else
             git commit -m "chore: update free-connect-v06 outputs [skip ci]"
-            git pull --no-rebase -X ours --no-edit origin HEAD || true
-            git push origin HEAD
+            git pull --rebase -X ours origin main
+            git push origin main
           fi
