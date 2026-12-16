@@ -1,5 +1,3 @@
 # هر خط یک لینک منبع کانفیگ
-https://example.com/sub1
-https://example.com/sub2
 https://raw.githubusercontent.com/3000S-HTTP/sNSub/main/output/best59_base64.txt
 https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/best.txt
