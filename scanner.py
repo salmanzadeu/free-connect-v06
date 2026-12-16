@@ -1,3 +1,16 @@
+import argparse
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="اجرای ارزیابی مرحله‌ای")
+    parser.add_argument(
+        "--clear-output",
+        action="store_true",
+        help="پاک کردن فایل‌های خروجی قبلی قبل از شروع اجرا",
+    )
+    return parser.parse_args()
+
+
 import asyncio
 from staged_evaluator import (
     clear_output_files,
