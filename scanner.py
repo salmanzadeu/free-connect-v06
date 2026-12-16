@@ -1,3 +1,9 @@
+args = parse_args()
+if args.clear_output:
+    # پاک کردن فایل‌های خروجی قبلی
+    ...
+
+
 import argparse
 
 
