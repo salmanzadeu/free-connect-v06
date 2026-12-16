@@ -1,61 +1,10 @@
-args = parse_args()
-if args.clear_output:
-    # پاک کردن فایل‌های خروجی قبلی
-    ...
-
-
-import argparse
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="اجرای ارزیابی مرحله‌ای")
-    parser.add_argument(
-        "--clear-output",
-        action="store_true",
-        help="پاک کردن فایل‌های خروجی قبلی قبل از شروع اجرا",
-    )
-    return parser.parse_args()
-
-
-import asyncio
-from staged_evaluator import (
-    clear_output_files,
-    run_staged_evaluation,
-    write_results_csv,
-    write_results_json,
-)
-
-CSV_OUT = "outputs/scan_results.csv"
-JSON_OUT = "outputs/scan_results.json"
-
-
-async def main() -> None:
-    # ۱. پاک کردن نتایج قبلی قبل از شروع اسکن جدید
-    clear_output_files([CSV_OUT, JSON_OUT])
-
-    # فرض کنیم latency_fn و speed_fn شما از قبل تعریف شده‌اند
-    results = await run_staged_evaluation(
-        targets=["104.16.0.1", "104.16.0.2"],
-        latency_fn=my_latency_fn,
-        speed_fn=my_speed_fn,
-        mode="normal",
-    )
-
-    # ۲. ثبت نتایج جدید (با حالت 'w' فایل قبلی بازنویسی می‌شود)
-    write_results_csv(results, CSV_OUT)
-    write_results_json(results, JSON_OUT)
-    print("نتایج قبلی پاک شدند و نتایج جدید ذخیره شدند.")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
 from staged_evaluator import (
     AsyncRateLimiter,
     CandidateMetrics,
     ScoreWeights,
     run_staged_evaluation,
 )
+
 import base64
 import concurrent.futures
 import csv
